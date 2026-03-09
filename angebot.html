@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="de">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Angebot | Buffet Lichtenegger</title>
+    <link rel="stylesheet" href="style.css">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Inter:wght@400;500;700&display=swap"
+        rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.4.21/mammoth.browser.min.js"></script>
+    <style>
+        .menu-container {
+            max-width: 800px;
+            margin: 8rem auto 4rem;
+            padding: 2rem;
+            background: var(--white);
+            border-radius: 20px;
+            box-shadow: var(--shadow);
+            animation: fadeUp 0.8s ease-out forwards;
+        }
+
+        .menu-content {
+            margin-top: 2rem;
+        }
+
+        .menu-content table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 2rem;
+            background: var(--glass-bg);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .menu-content th,
+        .menu-content td {
+            text-align: left;
+            padding: 1rem;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .menu-content th {
+            background-color: var(--primary);
+            color: var(--white);
+            font-family: var(--font-heading);
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .menu-content tr:last-child td {
+            border-bottom: none;
+        }
+
+        .menu-content tr:hover td {
+            background-color: rgba(78, 205, 196, 0.05);
+        }
+
+        .menu-content p {
+            margin-bottom: 0.8rem;
+            color: var(--text);
+            line-height: 1.6;
+        }
+
+        .loading-state {
+            text-align: center;
+            padding: 3rem;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid var(--glass-border);
+            border-top: 5px solid var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="logo">
+            <span class="logo-text">Buffet Lichtenegger</span>
+        </div>
+        <div class="nav-links">
+            <a href="index.html#about">Über Uns</a>
+            <a href="angebot.html">Angebot</a>
+            <a href="legal.html">Rechtliches</a>
+            <a href="https://bestellsystem-platzhalter.at" class="btn-login" id="login-btn">Login / Bestellsystem</a>
+        </div>
+    </nav>
+
+    <!-- Content -->
+    <div class="menu-container">
+        <h2>Unser aktuelles Angebot</h2>
+        <div id="dynamic-menu" class="menu-content">
+            <div class="loading-state">
+                <div class="spinner"></div>
+                <p>Produktliste wird geladen...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-content">
+            <div class="footer-col">
+                <h3>Buffet Lichtenegger</h3>
+                <p>HTL Grieskirchen<br>Schulstraße 1<br>4710 Grieskirchen</p>
+            </div>
+            <div class="footer-col">
+                <h3>Links</h3>
+                <a href="index.html#about">Über Uns</a>
+                <a href="https://bestellsystem-platzhalter.at">Bestellsystem</a>
+                <a href="legal.html">Impressum & AGB</a>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2026 Buffet Lichtenegger. Alle Rechte vorbehalten.</p>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            fetch("assets/preise_buffet.docx")
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error("Fehler beim Laden der Datei.");
+                    }
+                    return response.arrayBuffer();
+                })
+                .then(arrayBuffer => {
+                    return mammoth.convertToHtml({ arrayBuffer: arrayBuffer });
+                })
+                .then(result => {
+                    const tempDiv = document.createElement("div");
+                    tempDiv.innerHTML = result.value;
+
+                    tempDiv.querySelectorAll("table").forEach(table => {
+                        const rows = table.querySelectorAll("tr");
+                        if (rows.length > 0) {
+                            let priceColIdx = -1;
+                            const headerCells = rows[0].querySelectorAll("th, td");
+                            headerCells.forEach((cell, idx) => {
+                                if (cell.textContent.toLowerCase().includes("preis") || cell.textContent.toLowerCase().includes("€")) {
+                                    priceColIdx = idx;
+                                }
+                            });
+
+                            if (priceColIdx === -1 && headerCells.length > 1) {
+                                priceColIdx = headerCells.length - 1;
+                            }
+
+                            if (priceColIdx !== -1) {
+                                rows.forEach(row => {
+                                    if (row.cells && row.cells.length > priceColIdx) {
+                                        row.deleteCell(priceColIdx);
+                                    }
+                                });
+                            }
+                        }
+                    });
+
+                    document.getElementById("dynamic-menu").innerHTML = tempDiv.innerHTML;
+                })
+                .catch(error => {
+                    console.error("Fehler:", error);
+                    document.getElementById("dynamic-menu").innerHTML = "<p>Fehler beim Laden des Menüs. Bitte versuchen Sie es später erneut.</p>";
+                });
+        });
+    </script>
+    <script src="main.js"></script>
+</body>
+
+</html>
